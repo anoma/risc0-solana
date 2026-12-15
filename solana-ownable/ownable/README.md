@@ -1,19 +1,19 @@
 # Ownable for Anchor
 
-A Rust library that provides secure two-step ownership transfer functionality for Solana programs built with the Anchor framework. This implementation follows similar patterns to OpenZeppelin's Ownable2Step contract while leveraging Anchor's account system.
+This Rust library gives Solana programs that use the Anchor framework a secure, two-step transfer of ownership. It follows patterns similar to the `Ownable2Step` contract of OpenZeppelin, and it uses the account system of Anchor.
 
 ## Features
 
-- Two-step ownership transfer process to prevent accidental transfers
-- Ownership renouncement capability
-- Transfer cancellation by either current or pending owner
-- Full test coverage
-- Minimal additional account space (66 bytes)
-- Derive macro for easy integration
+- A two-step transfer of ownership, which prevents accidental transfers.
+- The owner can renounce ownership.
+- The current owner or the pending owner can cancel a transfer.
+- Anchor tests in `../test-program` for each instruction (see [Run the tests](#run-the-tests)).
+- The ownership data adds only 66 bytes to an account.
+- A derive macro, `Ownable`, generates the account structs for the ownership instructions.
 
 ## Installation
 
-Add the following to your program's `Cargo.toml`:
+The `ownable` crate is not published, so this section has no dependency line for your program's `Cargo.toml`:
 
 ```toml
 [dependencies]
@@ -22,7 +22,7 @@ Add the following to your program's `Cargo.toml`:
 
 ## Usage
 
-1. Add the `Ownable` derive macro to your account struct and include an `ownership` field:
+1. Add the `Ownable` derive macro to your account struct. Include a field with the name `ownership`:
 
 ```rust
 use ownable::*;
@@ -69,11 +69,11 @@ pub mod my_program {
 }
 ```
 
-## Account Space
+## Account space for the ownership data
 
-When initializing an account that implements `Ownable`, make sure to allocate enough space for the ownership data:
-- Ownership struct size: 66 bytes (2 optional Pubkeys: 33 bytes each)
-- Add this to your existing account size calculation
+When you initialize an account that implements `Ownable`, allocate enough space for the ownership data:
+- The `Ownership` struct uses 66 bytes. It contains two optional public keys of 33 bytes each.
+- Add these 66 bytes to the size of your other account data.
 
 Example:
 ```rust
@@ -93,9 +93,9 @@ pub struct Initialize<'info> {
 }
 ```
 
-## Ownership Transfer Process
+## Transfer ownership in two steps
 
-1. Current owner initiates transfer:
+1. The current owner starts the transfer:
 ```typescript
 await program.methods
   .transferOwnership(newOwnerPubkey)
@@ -107,7 +107,7 @@ await program.methods
   .rpc();
 ```
 
-2. New owner accepts transfer:
+2. The new owner accepts the transfer:
 ```typescript
 await program.methods
   .acceptOwnership()
@@ -119,7 +119,7 @@ await program.methods
   .rpc();
 ```
 
-Either party can cancel the transfer before acceptance:
+The current owner or the pending owner can cancel the transfer before the new owner accepts it:
 ```typescript
 await program.methods
   .cancelTransfer()
@@ -131,21 +131,21 @@ await program.methods
   .rpc();
 ```
 
-## Error Handling
+## Errors
 
-The library provides the following error types:
-- `NotOwner`: Operation requires current owner
-- `CannotTransferToSelf`: Attempted transfer to current owner
-- `NoPendingTransfer`: No transfer in progress
-- `NotPendingOwner`: Caller is not the pending owner
-- `NotOwnerOrPendingOwner`: Caller must be owner or pending owner
-- `InvalidAddress`: Cannot transfer to zero address
+The library has these errors:
+- `NotOwner`: the operation requires the current owner.
+- `CannotTransferToSelf`: the owner tried to transfer ownership to the current owner.
+- `NoPendingTransfer`: no transfer is in progress.
+- `NotPendingOwner`: the caller is not the pending owner.
+- `NotOwnerOrPendingOwner`: the caller must be the owner or the pending owner.
+- `InvalidAddress`: you cannot transfer ownership to the zero address.
 
-## Running Tests
+## Run the tests
 
-The library includes comprehensive tests that demonstrate functionality and edge cases. To run the tests:
+The tests show how the library works, and they test edge cases. Run them from the `solana-ownable` directory:
 
-1. Navigate to the test-program directory:
+1. Go to the `test-program` directory:
 ```bash
 cd test-program
 ```
@@ -155,9 +155,9 @@ cd test-program
 anchor test
 ```
 
-## Security Considerations
+## Security considerations
 
-- Be cautious with `renounce_ownership` as it permanently removes owner privileges
-- Ensure proper access control in your program's other instructions by checking ownership
-- Consider implementing a time delay for ownership transfers in security-critical applications
-- Always implement the entire set of required instruction handlers for each account that derives ownership
+- Be careful with `renounce_ownership`. It removes the owner privileges permanently.
+- In the other instructions of your program, check ownership to get correct access control.
+- In applications where security is critical, think about a time delay for ownership transfers.
+- For each account that derives `Ownable`, always implement the full set of required instruction handlers. If a handler is missing, nobody can do that operation. For example, without `accept_ownership`, a pending owner cannot accept a transfer.

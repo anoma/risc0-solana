@@ -1,21 +1,21 @@
 # Solana Zero-Knowledge Proof Verifier Router
 
-A flexible and secure system for managing zero-knowledge proof verifications on Solana. This project provides a router-based verification system with non-upgradeable verifiers that have emergency controls, and comprehensive administration tools.
+This project manages the verification of zero-knowledge proofs on Solana. A router program sends each proof to a registered verifier program. Nobody can upgrade a registered verifier, and each verifier has an emergency stop. Scripts let you deploy and administer the programs.
 
-## Overview
+## What the router and its scripts do
 
-The Verifier Router system enables:
-- Dynamic registration and routing of ZK proof verifiers
-- Emergency stop mechanisms with both centralized and decentralized triggers
-- Flexible ownership controls with two-step transfers
+The Verifier Router has these functions:
+- The owner registers ZK proof verifiers. The router sends each proof to the verifier that the selector of the proof names.
+- An emergency stop disables a verifier permanently. The owner can trigger it. Any account can also trigger it with a proof of an exploit. That is a proof that the verifier accepts for a zero image ID and a zero journal digest.
+- Ownership transfers occur in two steps.
 
-Comprehensive script support for program management:
-- Supports both local key signers and Fireblocks HSM
-- Supports adding additional verifiers beyond the currently supported Groth_16 program
-- Ownership management and transfer 
-- Emergency Stop by owner 
+The scripts manage the programs:
+- They sign with a local keypair or with the Fireblocks HSM.
+- They add more verifiers in addition to the Groth16 program (`groth_16_verifier`) that the router supports at this time.
+- They manage and transfer ownership.
+- They let the owner do an emergency stop.
 
-## Getting Started
+## Get started
 
 ### Prerequisites
 - Rust and Cargo
@@ -31,31 +31,30 @@ git clone <repository-url>
 cd solana-verifier
 ```
 
-2. Install dependencies:
+2. Install the dependencies:
 ```bash
 yarn install
 ```
 
-3. Configure environment:
+3. Configure the environment:
 ```bash
 cp example.env .env
 # Edit .env with your configuration
 ```
 
-4. Generate a new Solana keypair (if needed)
+4. If necessary, generate a new Solana keypair:
 ```bash
 solana-keygen new
 ```
 
 > [!IMPORTANT]
-> A Solana keypair is required to build the router so do this step even if you are not planning to deploy
+> You need a Solana keypair to build the router. Do this step even if you do not plan to deploy.
 
 ### Deployment
 
-Note: Deployment accounts need at minimum a 6 SOL balance by default and
-any non-deployment actions require an account with a 1 SOL minimum balance.
+Before it starts, `yarn run deploy` checks two balances. By default, the deployer account (the local keypair) must have at least 6 SOL (`MINIMUM_DEPLOY_BALANCE`). By default, the owner account (the transaction signer) must have at least 1 SOL (`MINIMUM_BALANCE`).
 
-1. Deploy the router and initial verifier:
+1. Deploy the router and the initial verifier:
 ```bash
 anchor keys sync
 INITIAL_OWNER=$(solana address) anchor build
@@ -63,56 +62,55 @@ yarn run client
 yarn run deploy
 ```
 
-2. (Optional) Add additional verifiers programs:
+2. (Optional) Add more verifier programs:
 ```bash
 yarn run add
 ```
 
-## System Architecture
+## System architecture
 
 ### Components
 
-1. **Router Program**: Central registry and routing system
-2. **Verifier Programs**: Individual verifier implementations (e.g., Groth16)
-3. **Client Programs**: Programs that use the router for proof verification
+1. **Router program**: the central registry, which sends each proof to its verifier.
+2. **Verifier programs**: the verifier implementations, for example Groth16.
+3. **Client programs**: programs that use the router to verify proofs.
 
-## Administrative Functions
+## Administration of the router
 
-### Router Management
+### Router management
 
-1. Transfer Ownership:
+1. Transfer ownership:
 ```bash
 NEW_OWNER=<pubkey> yarn run transfer
 yarn run accept  # Run on new owner's machine
 ```
 
-2. Add Verifier:
+2. Add a verifier. The router accepts the verifier only if the upgrade authority of the verifier program is the router PDA:
 ```bash
 VERIFIER_ADDRESS=<address> SELECTOR=<selector-hex> yarn run add
 ```
 
-3. Emergency Stop:
+3. Do an emergency stop. The script asks for the selector of the verifier two times, and then for a confirmation phrase. You cannot undo an emergency stop:
 ```bash
 yarn run estop  # Follow prompts
 ```
 
-## Development Tools
+## Development tools
 
 ### Scripts
-All scripts have values set in the environment, see `example.env` for a full
-list of options.
+All scripts read their values from the environment. For the full list of options, see `example.env`.
 
-- `yarn run deploy`: Deploy programs
-- `yarn run add`: Add new verifier
-- `yarn run estop`: Emergency stop by owner
-- `yarn run transfer`: Transfer ownership
-- `yarn run accept`: Accept ownership
-- `yarn run renounce`: Renounce ownership
-- `yarn run client`: Generate TypeScript clients
+- `yarn run deploy`: deploy the programs.
+- `yarn run add`: add a new verifier.
+- `yarn run estop`: emergency stop by the owner.
+- `yarn run transfer`: transfer ownership.
+- `yarn run accept`: accept ownership.
+- `yarn run renounce`: renounce ownership. The router program has no `renounce_ownership` instruction, so this script cannot renounce the ownership of the router.
+- `yarn run client`: generate the TypeScript clients.
 
-### Environment Variables
+### Environment variables
 
-See `example.env` for full configuration options including:
+For the full configuration options, see `example.env`. The options include these groups:
 - Network endpoints
 - Account addresses
 - Deployment settings
