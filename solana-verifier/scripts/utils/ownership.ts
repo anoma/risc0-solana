@@ -10,10 +10,9 @@ import {
   fetchVerifierRouter,
   getAcceptOwnershipInstruction,
   getCancelTransferInstruction,
-  getRenounceOwnershipInstruction,
   getTransferOwnershipInstruction,
 } from "../verify-router";
-import { createLogger, getRouterPda, sendTransaction, sleep } from "./utils";
+import { createLogger, getRouterPda, sendTransaction } from "./utils";
 
 const logger = createLogger();
 
@@ -184,72 +183,5 @@ export async function cancelTransfer(
 
   logger.info(
     `Ownership transfer cancellation transaction confirmed. ${routerData.data.ownership.pendingOwner} may no longer accept ownership of the transfer.`
-  );
-}
-
-/**
- * Permanently renounces ownership of the router program
- *
- * CRITICAL: This is an irreversible action that permanently removes owner authority.
- * After renouncement:
- * - No new verifiers can be added
- * - Emergency stops can only be triggered by proof of exploit
- * - No future owner can be set
- *
- * Includes a 5-second delay to prevent accidental execution.
- *
- * @param {Rpc<SolanaRpcApi>} rpc - RPC connection to Solana
- * @param {RpcSubscriptions<SolanaRpcSubscriptionsApi>} rpcSubscriptions - WebSocket connection for transaction confirmation
- * @param {Address<string>} routerAddress - Address of the verifier router program
- * @param {TransactionSigner} owner - Current owner renouncing their rights
- *
- * @returns {Promise<void>} Resolves when renouncement is confirmed
- * @throws If caller is not the current owner or if transaction fails
- *
- * @security This is an irreversible action
- * @warning After this action, certain program features become permanently unavailable
- */
-export async function renounceOwnership(
-  rpc: Rpc<SolanaRpcApi>,
-  rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
-  routerAddress: Address<string>,
-  owner: TransactionSigner
-) {
-  logger.warn("RENOUNCE OWNERSHIP HAS BEEN CALLED, THIS IS IRREVERSIBLE...");
-  logger.warn(
-    "Once renounced no new verifier may be added to the router, and Emergency Stop can only be called by producing a verifiably bad proof."
-  );
-  logger.warn(
-    "Program will sleep for 5 seconds. Kill program if you wish to stop NOW."
-  );
-
-  await sleep(5000);
-
-  logger.info(`Renouncing ownership of router at address ${routerAddress}`);
-
-  const routerPda = await getRouterPda(routerAddress);
-  logger.debug(
-    `Using Router PDA Address: ${routerPda.address} with bump: ${routerPda.bump}`
-  );
-
-  const renounceOwnershipInstruction = getRenounceOwnershipInstruction(
-    {
-      authority: owner,
-      state: routerPda.address,
-    },
-    {
-      programAddress: routerAddress,
-    }
-  );
-
-  await sendTransaction({
-    rpc,
-    rpcSubscriptions,
-    feePayer: owner,
-    instruction: renounceOwnershipInstruction,
-  });
-
-  logger.info(
-    "Ownership has been renounced, no new verifier may be added to the router."
   );
 }

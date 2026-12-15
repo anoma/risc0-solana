@@ -107,7 +107,6 @@ list of options.
 - `yarn run estop`: Emergency stop by owner
 - `yarn run transfer`: Transfer ownership
 - `yarn run accept`: Accept ownership
-- `yarn run renounce`: Renounce ownership
 - `yarn run client`: Generate TypeScript clients
 
 ### Environment Variables
