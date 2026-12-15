@@ -1,11 +1,24 @@
 {
-  "address": "FqTL9adUEYsYFutDPU8rYsn1jXRF8SiVQGjKZbuQ9Sw2",
+  "address": "6JvFfBrvCcWgANKh1Eae9xDq4RC6cfJuBcf71rp2k9Y7",
   "metadata": {
     "name": "verifier_router",
     "version": "0.1.0",
     "spec": "0.1.0",
     "description": "Created with Anchor"
   },
+  "docs": [
+    "Verifier Router Program for Anchor",
+    "",
+    "This program provides a routing and management system for zero-knowledge proof verifiers",
+    "on Solana. It implements a registry of verifier programs that can be dynamically added",
+    "and managed, with built-in emergency stop capabilities for security.",
+    "",
+    "# Features",
+    "* Registry of verifier programs with unique selectors",
+    "* Two-step ownership transfers via the Ownable trait",
+    "* Verifier upgrade authority checks on addition to registry",
+    "* Emergency stop functionality with proof-based or owner-based calls"
+  ],
   "instructions": [
     {
       "name": "accept_ownership",
@@ -29,7 +42,9 @@
       "accounts": [
         {
           "name": "router",
-          "writable": true,
+          "docs": [
+            "The router account PDA managing verifiers and required Upgrade Authority address of verifier"
+          ],
           "pda": {
             "seeds": [
               {
@@ -41,16 +56,13 @@
         },
         {
           "name": "verifier_entry",
+          "docs": ["The new verifier entry to be created"],
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [118, 101, 114, 105, 102, 105, 101, 114]
-              },
-              {
-                "kind": "account",
-                "path": "router"
               },
               {
                 "kind": "arg",
@@ -60,30 +72,52 @@
           }
         },
         {
-          "name": "verifier_program",
-          "address": "HK1z9NG1jsnMYD66bKMLbiLy6xQnLYuLfqqkGSkwYvy8"
+          "name": "verifier_program_data",
+          "docs": [
+            "Program data account (Data of account authority from LoaderV3) of the verifier being added"
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "verifier_program"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2, 168, 246, 145, 78, 136, 161, 176, 226, 16, 21, 62, 247, 99,
+                174, 43, 0, 194, 185, 61, 22, 193, 36, 210, 192, 83, 122, 16, 4,
+                128, 0, 0
+              ]
+            }
+          }
         },
         {
-          "name": "verifier_program_data"
+          "name": "verifier_program",
+          "docs": [
+            "The program executable code account of the verifier program to be added",
+            "Must be an unchecked account because any program ID can be here"
+          ]
         },
         {
           "name": "authority",
+          "docs": ["The owner of the router which must sign this transaction"],
           "writable": true,
           "signer": true
         },
         {
           "name": "system_program",
+          "docs": ["Required for account initialization"],
           "address": "11111111111111111111111111111111"
         }
       ],
       "args": [
         {
           "name": "selector",
-          "type": "u32"
-        },
-        {
-          "name": "verifier",
-          "type": "pubkey"
+          "type": {
+            "array": ["u8", 4]
+          }
         }
       ]
     },
@@ -110,9 +144,8 @@
         {
           "name": "router",
           "docs": [
-            "The router account containing ownership and verifier registry"
+            "The router account PDA managing verifiers and required Upgrade Authority address of verifier"
           ],
-          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -124,17 +157,13 @@
         },
         {
           "name": "verifier_entry",
-          "docs": ["The verifier entry to be closed"],
+          "docs": ["The verifier entry of the program to be stopped."],
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [118, 101, 114, 105, 102, 105, 101, 114]
-              },
-              {
-                "kind": "account",
-                "path": "router"
               },
               {
                 "kind": "arg",
@@ -144,35 +173,32 @@
           }
         },
         {
-          "name": "verifier",
-          "docs": [
-            "The verifier program to be closed",
-            "We verify this account is a BPF upgradeable loader program and matches our verifier entry"
-          ],
-          "writable": true
-        },
-        {
-          "name": "verifier_program",
-          "address": "HK1z9NG1jsnMYD66bKMLbiLy6xQnLYuLfqqkGSkwYvy8"
-        },
-        {
-          "name": "bpf_loader_upgradable_program"
-        },
-        {
           "name": "authority",
-          "docs": ["The authority attempting the emergency stop"],
-          "writable": true,
+          "docs": [
+            "The authority attempting the emergency stop (either the router owner OR the person presenting proof of exploit)",
+            "The authority will get the rent refund of both the program account of the verifier and the verifierEntry account"
+          ],
           "signer": true
         },
         {
+          "name": "verifier_program",
+          "docs": [
+            "The program account of the verifier to be used Address is verified against VerifierEntry",
+            "Must be Unchecked as there could be any program ID here."
+          ]
+        },
+        {
           "name": "system_program",
+          "docs": ["Required because we are closing accounts"],
           "address": "11111111111111111111111111111111"
         }
       ],
       "args": [
         {
           "name": "selector",
-          "type": "u32"
+          "type": {
+            "array": ["u8", 4]
+          }
         }
       ]
     },
@@ -183,9 +209,8 @@
         {
           "name": "router",
           "docs": [
-            "The router account containing ownership and verifier registry"
+            "The router account PDA managing verifiers and required Upgrade Authority address of verifier"
           ],
-          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -197,17 +222,13 @@
         },
         {
           "name": "verifier_entry",
-          "docs": ["The verifier entry to be closed"],
+          "docs": ["The verifier entry of the program to be stopped."],
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [118, 101, 114, 105, 102, 105, 101, 114]
-              },
-              {
-                "kind": "account",
-                "path": "router"
               },
               {
                 "kind": "arg",
@@ -218,56 +239,37 @@
         },
         {
           "name": "authority",
-          "docs": ["The authority attempting the emergency stop"],
-          "writable": true,
+          "docs": [
+            "The authority attempting the emergency stop (either the router owner OR the person presenting proof of exploit)",
+            "The authority will get the rent refund of both the program account of the verifier and the verifierEntry account"
+          ],
           "signer": true
         },
         {
           "name": "verifier_program",
           "docs": [
-            "The program account of the verifier to be used",
-            "Address is verified against VerifierEntry"
-          ],
-          "address": "HK1z9NG1jsnMYD66bKMLbiLy6xQnLYuLfqqkGSkwYvy8"
-        },
-        {
-          "name": "bpf_loader_upgradable_program"
+            "The program account of the verifier to be used Address is verified against VerifierEntry",
+            "Must be Unchecked as there could be any program ID here."
+          ]
         },
         {
           "name": "system_program",
+          "docs": ["Required because we are closing accounts"],
           "address": "11111111111111111111111111111111"
         }
       ],
       "args": [
         {
           "name": "selector",
-          "type": "u32"
+          "type": {
+            "array": ["u8", 4]
+          }
         },
         {
           "name": "proof",
           "type": {
             "defined": {
               "name": "Proof"
-            }
-          }
-        },
-        {
-          "name": "image_id",
-          "type": {
-            "array": ["u8", 32]
-          }
-        },
-        {
-          "name": "journal_digest",
-          "type": {
-            "array": ["u8", 32]
-          }
-        },
-        {
-          "name": "vk",
-          "type": {
-            "defined": {
-              "name": "VerificationKey"
             }
           }
         }
@@ -280,8 +282,8 @@
         {
           "name": "router",
           "docs": [
-            "The router account to be initialized",
-            "Space allocated for discriminator + owner + option<pending_owner> + count"
+            "The router account PDA to be initialized",
+            "Space allocated for discriminator + owner (Option<Pubkey>) + pending_owner: (Option<Pubkey>)"
           ],
           "writable": true,
           "pda": {
@@ -303,22 +305,6 @@
           "name": "system_program",
           "docs": ["Required for account initialization"],
           "address": "11111111111111111111111111111111"
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "renounce_ownership",
-      "discriminator": [19, 143, 91, 79, 34, 168, 174, 125],
-      "accounts": [
-        {
-          "name": "state",
-          "writable": true
-        },
-        {
-          "name": "authority",
-          "writable": true,
-          "signer": true
         }
       ],
       "args": []
@@ -350,7 +336,7 @@
       "accounts": [
         {
           "name": "router",
-          "docs": ["The router account containing the verifier registry"],
+          "docs": ["The router account PDA managing verifiers"],
           "pda": {
             "seeds": [
               {
@@ -362,10 +348,7 @@
         },
         {
           "name": "verifier_entry",
-          "docs": [
-            "The verifier entry to use, validated using PDA derivation",
-            "Seeds are [\"verifier\", router_pubkey, selector_bytes]"
-          ],
+          "docs": ["The verifier entry to use, validated using PDA derivation"],
           "pda": {
             "seeds": [
               {
@@ -373,12 +356,8 @@
                 "value": [118, 101, 114, 105, 102, 105, 101, 114]
               },
               {
-                "kind": "account",
-                "path": "router"
-              },
-              {
                 "kind": "arg",
-                "path": "selector"
+                "path": "seal.selector"
               }
             ]
           }
@@ -386,10 +365,10 @@
         {
           "name": "verifier_program",
           "docs": [
-            "The program account of the verifier to be used",
-            "Address is verified against VerifierEntry"
-          ],
-          "address": "HK1z9NG1jsnMYD66bKMLbiLy6xQnLYuLfqqkGSkwYvy8"
+            "The verifier program to be invoked",
+            "Must match the address of the program listed in the verifier entry of the specific selector",
+            "Must be an unchecked account because any program ID can be here"
+          ]
         },
         {
           "name": "system_program",
@@ -398,10 +377,10 @@
       ],
       "args": [
         {
-          "name": "proof",
+          "name": "seal",
           "type": {
             "defined": {
-              "name": "Proof"
+              "name": "Seal"
             }
           }
         },
@@ -415,14 +394,6 @@
           "name": "journal_digest",
           "type": {
             "array": ["u8", 32]
-          }
-        },
-        {
-          "name": "vk",
-          "type": {
-            "defined": {
-              "name": "VerificationKey"
-            }
           }
         }
       ]
@@ -452,33 +423,18 @@
     },
     {
       "code": 6001,
-      "name": "VerifierInvalidLoader",
-      "msg": "Attempted to add a verifier contract that cannot be deleted to the router"
-    },
-    {
-      "code": 6002,
-      "name": "SelectorInUse",
-      "msg": "Selector is already registered"
-    },
-    {
-      "code": 6003,
-      "name": "SelectorNotFound",
-      "msg": "Selector not found"
-    },
-    {
-      "code": 6004,
       "name": "SelectorDeactivated",
       "msg": "Selector has been deactivated"
     },
     {
-      "code": 6005,
+      "code": 6002,
       "name": "InvalidVerifier",
       "msg": "Invalid verifier program"
     },
     {
-      "code": 6006,
-      "name": "Overflow",
-      "msg": "Arithmetic overflow"
+      "code": 6003,
+      "name": "InvalidInitializationAuthority",
+      "msg": "Authority used for initialization does not match the value expected by the program"
     }
   ],
   "types": [
@@ -503,7 +459,9 @@
           },
           {
             "name": "selector",
-            "type": "u32"
+            "type": {
+              "array": ["u8", 4]
+            }
           },
           {
             "name": "verifier",
@@ -561,6 +519,13 @@
     },
     {
       "name": "Proof",
+      "docs": [
+        "Groth16 proof elements on BN254 curve",
+        "- pi_a must be a point in G1",
+        "- pi_b must be a point in G2",
+        "- pi_c must be a point in G1",
+        "Note: pi_a must be negated before calling verify"
+      ],
       "type": {
         "kind": "struct",
         "fields": [
@@ -586,43 +551,25 @@
       }
     },
     {
-      "name": "VerificationKey",
+      "name": "Seal",
+      "docs": [
+        "An encoded RISC Zero proof along with a selector",
+        "which encodes the required verifier version"
+      ],
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "nr_pubinputs",
-            "type": "u32"
-          },
-          {
-            "name": "vk_alpha_g1",
+            "name": "selector",
             "type": {
-              "array": ["u8", 64]
+              "array": ["u8", 4]
             }
           },
           {
-            "name": "vk_beta_g2",
+            "name": "proof",
             "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_gamma_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_delta_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_ic",
-            "type": {
-              "vec": {
-                "array": ["u8", 64]
+              "defined": {
+                "name": "Proof"
               }
             }
           }
@@ -634,29 +581,29 @@
       "docs": [
         "Account storing information about a registered verifier",
         "",
+        "Each verifier entry represents a deployed verifier program that can be used",
+        "for zero-knowledge proof verification.",
+        "",
         "# Fields",
-        "* `router` - Public key of the router this entry belongs to",
         "* `selector` - Unique identifier for this verifier entry",
         "* `verifier` - Public key of the verifier program",
-        "* `is_active` - Boolean flag indicating if this verifier is currently active"
+        "* `estopped` - Boolean flag indicating if the verifier has been emergency stopped"
       ],
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "router",
-            "type": "pubkey"
-          },
-          {
             "name": "selector",
-            "type": "u32"
+            "type": {
+              "array": ["u8", 4]
+            }
           },
           {
             "name": "verifier",
             "type": "pubkey"
           },
           {
-            "name": "is_active",
+            "name": "estopped",
             "type": "bool"
           }
         ]
@@ -665,11 +612,13 @@
     {
       "name": "VerifierRouter",
       "docs": [
-        "Main router account storing ownership and verifier count",
+        "Main router account",
+        "",
+        "This account maintains the registry of verifiers and implements ownership controls",
+        "for administrative operations.",
         "",
         "# Fields",
-        "* `ownership` - Stores the current and pending owner information",
-        "* `verifier_count` - Total number of verifiers registered in the router"
+        "* `ownership` - Stores the current and pending owner information using the Ownable trait"
       ],
       "type": {
         "kind": "struct",
@@ -681,10 +630,6 @@
                 "name": "Ownership"
               }
             }
-          },
-          {
-            "name": "verifier_count",
-            "type": "u32"
           }
         ]
       }

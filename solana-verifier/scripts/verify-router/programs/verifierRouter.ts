@@ -20,7 +20,6 @@ import {
   type ParsedEmergencyStopInstruction,
   type ParsedEmergencyStopWithProofInstruction,
   type ParsedInitializeInstruction,
-  type ParsedRenounceOwnershipInstruction,
   type ParsedTransferOwnershipInstruction,
   type ParsedVerifyInstruction,
 } from '../instructions';
@@ -71,7 +70,6 @@ export enum VerifierRouterInstruction {
   EmergencyStop,
   EmergencyStopWithProof,
   Initialize,
-  RenounceOwnership,
   TransferOwnership,
   Verify,
 }
@@ -150,17 +148,6 @@ export function identifyVerifierRouterInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([19, 143, 91, 79, 34, 168, 174, 125])
-      ),
-      0
-    )
-  ) {
-    return VerifierRouterInstruction.RenounceOwnership;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([65, 177, 215, 73, 53, 45, 99, 47])
       ),
       0
@@ -205,9 +192,6 @@ export type ParsedVerifierRouterInstruction<
   | ({
       instructionType: VerifierRouterInstruction.Initialize;
     } & ParsedInitializeInstruction<TProgram>)
-  | ({
-      instructionType: VerifierRouterInstruction.RenounceOwnership;
-    } & ParsedRenounceOwnershipInstruction<TProgram>)
   | ({
       instructionType: VerifierRouterInstruction.TransferOwnership;
     } & ParsedTransferOwnershipInstruction<TProgram>)

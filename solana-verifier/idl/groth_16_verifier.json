@@ -1,5 +1,5 @@
 {
-  "address": "HK1z9NG1jsnMYD66bKMLbiLy6xQnLYuLfqqkGSkwYvy8",
+  "address": "THq1qFYQoh7zgcjXoMXduDBqiZRCPeg3PvvMbrVQUge",
   "metadata": {
     "name": "groth_16_verifier",
     "version": "0.1.0",
@@ -9,6 +9,16 @@
   "instructions": [
     {
       "name": "verify",
+      "docs": [
+        "Verifies a RISC Zero zkVM Groth16 receipt",
+        "",
+        "WARNING: You almost never want to call this directly from your program and should call `verify` on the Verifier Router instead.",
+        "If you are calling this directly make sure you understand the implications and know what you are doing.",
+        "",
+        "Going through the router allows supporting multiple versions of the RISC Zero zkVM, and adds emergency stop capabilities.",
+        "If a soundness but is found in a version RISC Zero the router can freeze the affected verifier preventing further damage. Integrating with",
+        "the groth_16_verifier directly means you will not benefit from these protections."
+      ],
       "discriminator": [133, 161, 141, 48, 120, 198, 88, 150],
       "accounts": [
         {
@@ -36,14 +46,6 @@
           "type": {
             "array": ["u8", 32]
           }
-        },
-        {
-          "name": "vk",
-          "type": {
-            "defined": {
-              "name": "VerificationKey"
-            }
-          }
         }
       ]
     }
@@ -51,31 +53,21 @@
   "errors": [
     {
       "code": 6000,
-      "name": "G1CompressionError",
-      "msg": "G1 compression error"
-    },
-    {
-      "code": 6001,
-      "name": "G2CompressionError",
-      "msg": "G2 compression error"
-    },
-    {
-      "code": 6002,
       "name": "VerificationError",
       "msg": "Verification error"
     },
     {
-      "code": 6003,
+      "code": 6001,
       "name": "InvalidPublicInput",
       "msg": "Invalid public input"
     },
     {
-      "code": 6004,
+      "code": 6002,
       "name": "ArithmeticError",
       "msg": "Arithmetic error"
     },
     {
-      "code": 6005,
+      "code": 6003,
       "name": "PairingError",
       "msg": "Pairing error"
     }
@@ -83,6 +75,13 @@
   "types": [
     {
       "name": "Proof",
+      "docs": [
+        "Groth16 proof elements on BN254 curve",
+        "- pi_a must be a point in G1",
+        "- pi_b must be a point in G2",
+        "- pi_c must be a point in G1",
+        "Note: pi_a must be negated before calling verify"
+      ],
       "type": {
         "kind": "struct",
         "fields": [
@@ -102,50 +101,6 @@
             "name": "pi_c",
             "type": {
               "array": ["u8", 64]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "VerificationKey",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "nr_pubinputs",
-            "type": "u32"
-          },
-          {
-            "name": "vk_alpha_g1",
-            "type": {
-              "array": ["u8", 64]
-            }
-          },
-          {
-            "name": "vk_beta_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_gamma_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_delta_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_ic",
-            "type": {
-              "vec": {
-                "array": ["u8", 64]
-              }
             }
           }
         ]

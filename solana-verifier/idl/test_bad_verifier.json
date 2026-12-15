@@ -1,5 +1,5 @@
 {
-  "address": "AYpEZy2CYjv6pipjiokbFhaPDnxcCTUpYnURg71o9tkR",
+  "address": "6UwNJdV4Q64iWHWrsTTonwhTFWTT3wg8RtzLX9fchp5W",
   "metadata": {
     "name": "test_bad_verifier",
     "version": "0.1.0",
@@ -15,10 +15,10 @@
         "Simple verifier that returns false for any proof except for a proof that has a null claim digest",
         "",
         "To produce a valid proof with this broken verifier send a proof for an empty claim digest where all proof",
-        "values are null:",
-        "- pi_a = [0; 64]",
-        "- pi_b = [0; 128]",
-        "- pi_c = [0; 64]",
+        "values are as follows:",
+        "- pi_a = [0xCA; 64]",
+        "- pi_b = [0xFE; 128]",
+        "- pi_c = [0xCA; 64]",
         "",
         "All other proofs will be rejected by this verifier."
       ],
@@ -49,14 +49,6 @@
           "type": {
             "array": ["u8", 32]
           }
-        },
-        {
-          "name": "vk",
-          "type": {
-            "defined": {
-              "name": "VerificationKey"
-            }
-          }
         }
       ]
     }
@@ -71,6 +63,13 @@
   "types": [
     {
       "name": "Proof",
+      "docs": [
+        "Groth16 proof elements on BN254 curve",
+        "- pi_a must be a point in G1",
+        "- pi_b must be a point in G2",
+        "- pi_c must be a point in G1",
+        "Note: pi_a must be negated before calling verify"
+      ],
       "type": {
         "kind": "struct",
         "fields": [
@@ -90,50 +89,6 @@
             "name": "pi_c",
             "type": {
               "array": ["u8", 64]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "VerificationKey",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "nr_pubinputs",
-            "type": "u32"
-          },
-          {
-            "name": "vk_alpha_g1",
-            "type": {
-              "array": ["u8", 64]
-            }
-          },
-          {
-            "name": "vk_beta_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_gamma_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_delta_g2",
-            "type": {
-              "array": ["u8", 128]
-            }
-          },
-          {
-            "name": "vk_ic",
-            "type": {
-              "vec": {
-                "array": ["u8", 64]
-              }
             }
           }
         ]
