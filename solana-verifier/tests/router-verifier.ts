@@ -28,6 +28,7 @@ import {
   LAMPORTS_PER_SOL,
   changeAuthority,
 } from "../scripts/utils/utils";
+import { loadReceipt, Receipt } from "../scripts/utils/testReceipts";
 
 // Use the new web3.js, version >=2
 import {
@@ -316,6 +317,37 @@ describe("verifier-router", () => {
     expect(badAccount.data.verifier).to.equal(
       TEST_BAD_VERIFIER_PROGRAM_ADDRESS
     );
+  });
+
+  // The other tests verify with the Bad verifier; only these send proofs to the Groth16 verifier.
+  const verifyWithGroth16 = ({ proof, imageId, journalDigest }: Receipt) =>
+    sendTx(
+      getVerifyInstruction({
+        router: routerAddress,
+        selector: GROTH16_SELECTOR,
+        proof,
+        verifierEntry: grothPDAAddress,
+        verifierProgram: GROTH16_VERIFIER_PROGRAM_ADDRESS,
+        imageId,
+        journalDigest,
+      })
+    );
+
+  it("should accept a risc0 3.2.0 receipt with the Groth16 verifier", async () => {
+    await verifyWithGroth16(loadReceipt("v3_2_test_receipt.rs"));
+  });
+
+  it("should reject a risc0 3.1.0 receipt with the Groth16 verifier", async () => {
+    await expectError(
+      verifyWithGroth16(loadReceipt("v3_1_test_receipt.rs")),
+      "VerificationError"
+    );
+  });
+
+  it("should reject a risc0 3.2.0 receipt with an altered journal with the Groth16 verifier", async () => {
+    const receipt = loadReceipt("v3_2_test_receipt.rs");
+    receipt.journalDigest[0] ^= 1;
+    await expectError(verifyWithGroth16(receipt), "VerificationError");
   });
 
   it("should allow a user to submit a valid proof to the verifier", async () => {
