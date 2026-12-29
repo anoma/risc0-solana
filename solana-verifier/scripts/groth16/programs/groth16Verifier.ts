@@ -16,7 +16,7 @@ import {
 import { type ParsedVerifyInstruction } from '../instructions';
 
 export const GROTH16_VERIFIER_PROGRAM_ADDRESS =
-  'THq1qFYQoh7zgcjXoMXduDBqiZRCPeg3PvvMbrVQUge' as Address<'THq1qFYQoh7zgcjXoMXduDBqiZRCPeg3PvvMbrVQUge'>;
+  'GeVZgoBa62rQrSoXpG3WjM66xMLPt93ZsYvDtVdK3Zvr' as Address<'GeVZgoBa62rQrSoXpG3WjM66xMLPt93ZsYvDtVdK3Zvr'>;
 
 export enum Groth16VerifierInstruction {
   Verify,
@@ -43,7 +43,7 @@ export function identifyGroth16VerifierInstruction(
 }
 
 export type ParsedGroth16VerifierInstruction<
-  TProgram extends string = 'THq1qFYQoh7zgcjXoMXduDBqiZRCPeg3PvvMbrVQUge',
+  TProgram extends string = 'GeVZgoBa62rQrSoXpG3WjM66xMLPt93ZsYvDtVdK3Zvr',
 > = {
   instructionType: Groth16VerifierInstruction.Verify;
 } & ParsedVerifyInstruction<TProgram>;
