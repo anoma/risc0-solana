@@ -5,7 +5,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-groth_16_verifier = "THq1qFYQoh7zgcjXoMXduDBqiZRCPeg3PvvMbrVQUge"
+groth_16_verifier = "GeVZgoBa62rQrSoXpG3WjM66xMLPt93ZsYvDtVdK3Zvr"
 test_bad_verifier = "6UwNJdV4Q64iWHWrsTTonwhTFWTT3wg8RtzLX9fchp5W"
 verifier_router = "6JvFfBrvCcWgANKh1Eae9xDq4RC6cfJuBcf71rp2k9Y7"
 
