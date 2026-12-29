@@ -277,10 +277,10 @@ fn subtract_be_bytes(a: &mut [u8; 32], b: &[u8; 32]) {
 }
 
 #[cfg(test)]
-mod v3_0_test_receipt;
+mod v3_1_test_receipt;
 
 #[cfg(test)]
-mod v3_1_test_receipt;
+mod v3_2_test_receipt;
 
 #[cfg(test)]
 mod test_groth16_lib {
@@ -288,16 +288,16 @@ mod test_groth16_lib {
     use super::client::*;
     use super::*;
     use risc0_zkvm::sha::{Digest, Digestible, Impl, Sha256};
-    use risc0_zkvm::{Groth16ReceiptVerifierParameters, Receipt, ReceiptClaim};
-    use v3_1_test_receipt::{IMAGE_ID, JOURNAL, SEAL};
+    use risc0_zkvm::{Groth16ReceiptVerifierParameters, ReceiptClaim};
+    use v3_2_test_receipt::{IMAGE_ID, JOURNAL, SEAL};
 
     // Reference base field modulus for BN254
     // https://docs.rs/ark-bn254/latest/ark_bn254/
     const REF_BASE_FIELD_MODULUS: &str =
         "21888242871839275222246405745257275088696311157297823662689037894645226208583";
 
-    // risc0-ethereum's `Selector::Groth16V3_1`.
-    const GROTH16_V3_1_SELECTOR: [u8; 4] = hex!("e71e6620");
+    // risc0-ethereum's `Selector::Groth16V3_2`.
+    const GROTH16_V3_2_SELECTOR: [u8; 4] = hex!("2f34b762");
 
     fn proof_from_seal(seal: &[u8]) -> Proof {
         let mut proof = Proof {
@@ -309,24 +309,25 @@ mod test_groth16_lib {
         proof
     }
 
-    fn journal_digest() -> [u8; 32] {
-        Impl::hash_bytes(JOURNAL).as_bytes().try_into().unwrap()
+    fn claim_digest(image_id: &[u8; 32], journal: &[u8]) -> [u8; 32] {
+        let journal_digest = Impl::hash_bytes(journal).as_bytes().try_into().unwrap();
+        hash_claim(image_id, &journal_digest)
     }
 
-    /// The proof and public inputs of the risc0-zkvm 3.1.0 receipt; its seal starts with the selector.
-    fn load_v3_1_proof_and_inputs() -> (Proof, PublicInputs<5>) {
+    /// The proof and public inputs of the risc0-zkvm 3.2.0 receipt; its seal starts with the selector.
+    fn load_v3_2_proof_and_inputs() -> (Proof, PublicInputs<5>) {
         assert_eq!(
             SEAL[..4],
-            GROTH16_V3_1_SELECTOR,
-            "test receipt is not a 3.1.0 seal"
+            GROTH16_V3_2_SELECTOR,
+            "test receipt is not a 3.2.0 seal"
         );
         let proof = proof_from_seal(&SEAL[4..]);
-        let public_inputs = public_inputs(hash_claim(&IMAGE_ID, &journal_digest())).unwrap();
+        let public_inputs = public_inputs(claim_digest(&IMAGE_ID, JOURNAL)).unwrap();
         (proof, public_inputs)
     }
 
     #[test]
-    fn verifier_parameters_are_risc0_zkvm_3_1_defaults() {
+    fn verifier_parameters_are_risc0_zkvm_3_2_defaults() {
         let vk = VERIFICATION_KEY;
         let ic: Vec<Vec<String>> = vk.vk_ic.iter().map(export_g1).collect();
         let vk_json = serde_json::json!({
@@ -358,29 +359,27 @@ mod test_groth16_lib {
         );
         assert_eq!(
             default_params.digest().as_bytes()[..4],
-            GROTH16_V3_1_SELECTOR,
-            "risc0-zkvm's default verifier parameters are not those of 3.1.0"
+            GROTH16_V3_2_SELECTOR,
+            "risc0-zkvm's default verifier parameters are not those of 3.2.0"
         );
     }
 
     #[test]
-    fn verify_accepts_risc0_3_1_receipt() {
-        let (proof, public_inputs) = load_v3_1_proof_and_inputs();
-        verify_groth16(&proof, &public_inputs).expect("the 3.1.0 receipt does not verify");
+    fn verify_accepts_risc0_3_2_receipt() {
+        let (proof, public_inputs) = load_v3_2_proof_and_inputs();
+        verify_groth16(&proof, &public_inputs).expect("the 3.2.0 receipt does not verify");
     }
 
     #[test]
-    fn verify_rejects_risc0_3_0_receipt() {
-        let receipt: Receipt = bincode::deserialize(v3_0_test_receipt::FIB_RECEIPT).unwrap();
-        let groth16 = receipt.inner.groth16().unwrap();
-        let claim_digest = groth16.claim.digest().as_bytes().try_into().unwrap();
+    fn verify_rejects_risc0_3_1_receipt() {
+        use v3_1_test_receipt::{IMAGE_ID, JOURNAL, SEAL};
         let res = verify_groth16(
-            &proof_from_seal(&groth16.seal),
-            &public_inputs(claim_digest).unwrap(),
+            &proof_from_seal(&SEAL[4..]),
+            &public_inputs(claim_digest(&IMAGE_ID, JOURNAL)).unwrap(),
         );
         assert!(
             res.is_err(),
-            "a receipt of the 3.0 circuits verifies against the 3.1.0 key"
+            "a receipt of the 3.1 circuits verifies against the 3.2.0 key"
         );
     }
 
@@ -426,7 +425,7 @@ mod test_groth16_lib {
 
     #[test]
     fn test_proof() {
-        let (proof, _) = load_v3_1_proof_and_inputs();
+        let (proof, _) = load_v3_2_proof_and_inputs();
         // Convert to bytes
         let proof_bytes = proof.to_bytes();
         // Check that we have 256 bytes
@@ -457,7 +456,7 @@ mod test_groth16_lib {
     fn test_claim_digest() {
         let actual_claim_digest =
             ReceiptClaim::ok(Digest::from(IMAGE_ID), JOURNAL.to_vec()).digest();
-        let calculated_claim_digest: [u8; 32] = hash_claim(&IMAGE_ID, &journal_digest());
+        let calculated_claim_digest = claim_digest(&IMAGE_ID, JOURNAL);
         assert_eq!(
             actual_claim_digest.as_bytes(),
             calculated_claim_digest,
@@ -467,7 +466,7 @@ mod test_groth16_lib {
 
     #[test]
     fn test_verify_invalid_proof() {
-        let (mut proof, public_inputs) = load_v3_1_proof_and_inputs();
+        let (mut proof, public_inputs) = load_v3_2_proof_and_inputs();
         // Corrupt proof
         proof.pi_a[0] ^= 1;
         let res = verify_groth16(&proof, &public_inputs);
@@ -476,7 +475,7 @@ mod test_groth16_lib {
 
     #[test]
     fn test_verify_invalid_public_inputs() {
-        let (proof, mut public_inputs) = load_v3_1_proof_and_inputs();
+        let (proof, mut public_inputs) = load_v3_2_proof_and_inputs();
         // Corrupt input
         public_inputs.inputs[0][0] ^= 1;
         let res = verify_groth16(&proof, &public_inputs);
